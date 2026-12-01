@@ -92,13 +92,14 @@ select * from harmony_catalog.seo_analytics.raw_bing_page_search limit 100
 -- MAGIC %python
 -- MAGIC from pyspark.sql.functions import col, expr
 -- MAGIC
--- MAGIC # Exclude known Bing bot/impression spike anomaly dates (Nov 15-16, 2026) from Silver tables
--- MAGIC BING_ANOMALY_DATES = ["2026-11-15", "2026-11-16"]
+-- MAGIC # Exclude the Nov 15-16 Bing bot impression spike (bucketed under weekly date 2026-11-20)
+-- MAGIC # while preserving normal traffic from that same week.
+-- MAGIC bing_valid_rows = ~((col("date").cast("string") == "2026-11-20") & (col("impressions") > 500))
 -- MAGIC
 -- MAGIC bing_page_df= spark.table('harmony_catalog.seo_analytics.raw_bing_page_search')
 -- MAGIC updated_bing_page_df= (
 -- MAGIC     bing_page_df
--- MAGIC     .filter(~col("date").cast("string").isin(BING_ANOMALY_DATES))
+-- MAGIC     .filter(bing_valid_rows)
 -- MAGIC     .withColumn("page", expr("COALESCE(NULLIF(parse_url(page, 'PATH'), ''), '/')"))
 -- MAGIC .withColumns({
 -- MAGIC     'language': expr("""
@@ -132,7 +133,7 @@ select * from harmony_catalog.seo_analytics.raw_bing_page_search limit 100
 -- MAGIC
 -- MAGIC bing_search_df= (
 -- MAGIC     spark.table("harmony_catalog.seo_analytics.raw_bing_search")
--- MAGIC     .filter(~col("date").cast("string").isin(BING_ANOMALY_DATES))
+-- MAGIC     .filter(bing_valid_rows)
 -- MAGIC     .drop("ingestion_timestamp")
 -- MAGIC )
 -- MAGIC
