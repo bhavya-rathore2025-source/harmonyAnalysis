@@ -75,8 +75,8 @@ select * from harmony_catalog.seo_analytics.raw_google_search limit 100
 -- MAGIC         """
 -- MAGIC     ).whenMatchedUpdateAll().whenNotMatchedInsertAll().execute()
 -- MAGIC     print(f"Merged into {silver_google_table}")
-
-
+-- MAGIC
+-- MAGIC
 
 -- COMMAND ----------
 
@@ -117,6 +117,10 @@ select * from harmony_catalog.seo_analytics.raw_bing_page_search limit 100
 -- MAGIC         END
 -- MAGIC     """)}
 -- MAGIC ))
+-- MAGIC updated_bing_page_df= updated_bing_page_df.withColumn(
+-- MAGIC     "page",
+-- MAGIC     expr("COALESCE(NULLIF(substr(page, 2), ''), '/')")
+-- MAGIC )
 -- MAGIC updated_bing_page_df= updated_bing_page_df.drop("ingestion_timestamp")
 -- MAGIC
 -- MAGIC silver_bing_page_table = "harmony_catalog.seo_analytics.silver_bing_page_search"
@@ -148,7 +152,7 @@ select * from harmony_catalog.seo_analytics.raw_bing_page_search limit 100
 -- MAGIC         "tgt.date = src.date AND tgt.query = src.query"
 -- MAGIC     ).whenMatchedUpdateAll().whenNotMatchedInsertAll().execute()
 -- MAGIC     print(f"Merged into {silver_bing_search_table}")
-
+-- MAGIC
 
 -- COMMAND ----------
 
@@ -167,3 +171,4 @@ WHERE date = (SELECT MAX(date) FROM harmony_catalog.seo_analytics.silver_google_
 
 -- COMMAND ----------
 
+select * from harmony_catalog.seo_analytics.silver_bing_page_search
