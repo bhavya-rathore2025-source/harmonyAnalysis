@@ -90,10 +90,16 @@ select * from harmony_catalog.seo_analytics.raw_bing_page_search limit 100
 -- COMMAND ----------
 
 -- MAGIC %python
--- MAGIC from pyspark.sql.functions import expr
+-- MAGIC from pyspark.sql.functions import col, expr
+-- MAGIC
+-- MAGIC # Exclude known Bing bot/impression spike anomaly dates (Nov 15-16, 2026) from Silver tables
+-- MAGIC BING_ANOMALY_DATES = ["2026-11-15", "2026-11-16"]
+-- MAGIC
 -- MAGIC bing_page_df= spark.table('harmony_catalog.seo_analytics.raw_bing_page_search')
 -- MAGIC updated_bing_page_df= (
--- MAGIC     bing_page_df.withColumn("page", expr("COALESCE(NULLIF(parse_url(page, 'PATH'), ''), '/')"))
+-- MAGIC     bing_page_df
+-- MAGIC     .filter(~col("date").cast("string").isin(BING_ANOMALY_DATES))
+-- MAGIC     .withColumn("page", expr("COALESCE(NULLIF(parse_url(page, 'PATH'), ''), '/')"))
 -- MAGIC .withColumns({
 -- MAGIC     'language': expr("""
 -- MAGIC         CASE
@@ -124,8 +130,11 @@ select * from harmony_catalog.seo_analytics.raw_bing_page_search limit 100
 -- MAGIC     ).whenMatchedUpdateAll().whenNotMatchedInsertAll().execute()
 -- MAGIC     print(f"Merged into {silver_bing_page_table}")
 -- MAGIC
--- MAGIC bing_search_df= spark.table("harmony_catalog.seo_analytics.raw_bing_search")
--- MAGIC bing_search_df=bing_search_df.drop("ingestion_timestamp")
+-- MAGIC bing_search_df= (
+-- MAGIC     spark.table("harmony_catalog.seo_analytics.raw_bing_search")
+-- MAGIC     .filter(~col("date").cast("string").isin(BING_ANOMALY_DATES))
+-- MAGIC     .drop("ingestion_timestamp")
+-- MAGIC )
 -- MAGIC
 -- MAGIC silver_bing_search_table = "harmony_catalog.seo_analytics.silver_bing_search"
 -- MAGIC if lookback_days > 7 or not spark.catalog.tableExists(silver_bing_search_table):
