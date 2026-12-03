@@ -33,4 +33,8 @@ Thumbs.db
 
 # Power BI local backups
 *.pbix
+!power_bi/*.pbix
 !power_bi/templates/*.pbit
+
+# Personal files
+Bhavya_Pratap_Singh_Rathore_Resume.pdf
